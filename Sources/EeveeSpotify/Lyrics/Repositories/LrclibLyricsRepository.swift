@@ -132,7 +132,7 @@ class LrclibLyricsRepository: LyricsRepository {
         }
     }
     
-    static let originalApiUrl = "https://lrc.mmlrcapi.dpdns.org/api"
+    static let originalApiUrl = "https://https://lrclib-proxy-2.ivan-g-khvatov.workers.dev/api"
     
     static let shared = LrclibLyricsRepository(
         apiUrl: UserDefaults.lyricsOptions.lrclibUrl
