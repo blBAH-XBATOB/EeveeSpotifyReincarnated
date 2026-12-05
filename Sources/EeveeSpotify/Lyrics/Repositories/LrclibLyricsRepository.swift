@@ -132,7 +132,7 @@ class LrclibLyricsRepository: LyricsRepository {
         }
     }
     
-    static let originalApiUrl = "https://m-lrclib-proxy.vercel.app/api"
+    static let originalApiUrl = "https://lrc.mmlrcapi.dpdns.org/api"
     
     static let shared = LrclibLyricsRepository(
         apiUrl: UserDefaults.lyricsOptions.lrclibUrl
