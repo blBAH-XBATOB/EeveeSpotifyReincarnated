@@ -10,34 +10,33 @@ import EeveeSwiftProtobuf
 /// "Lyrics preview". Rebuilding Spotify's answer from the declared fields alone, and leaving the
 /// restriction unset, gives the view the same shape a provider's answer has.
 ///
-/// Spotify's own colors, lines, translation and credit are kept. Returns `buffer` unchanged when
-/// it does not hold a lyrics message.
+/// Spotify's own colors, lines and credit are kept, and so are the translation and the list of
+/// languages the song can be translated to (SpotifyLyricsLanguages), which the language menu is
+/// built from. Returns `buffer` unchanged when it does not hold a lyrics message.
 func uncappedSpotifyLyricsData(_ buffer: Data, originalLyrics: Lyrics? = nil) -> Data {
     guard let original = originalLyrics ?? (try? Lyrics(serializedBytes: buffer)),
           original.hasData else { return buffer }
 
     let source = original.data
+    let languages = SpotifyLyricsLanguages.kept(from: buffer)
 
-    // What Spotify actually sent besides the declared fields, for checking what flips the window.
+    // What Spotify actually sent, for checking what flips the window or empties the language menu.
     writeDebugLog("[Lyrics] Spotify's own lyrics: restriction=\(source.restriction.rawValue), "
-        + "\(source.lines.count) lines, undeclared in data=\(describeUndeclared(source.unknownFields.data)), "
-        + "undeclared in message=\(describeUndeclared(original.unknownFields.data))")
+        + "\(source.lines.count) lines, \(languages.summary)")
 
-    var lyrics = Lyrics.with {
-        $0.data = LyricsData.with {
-            $0.timeSynchronized = source.timeSynchronized
-            $0.lines = source.lines
-            $0.providedBy = source.providedBy
-            if source.hasTranslation { $0.translation = source.translation }
-        }
+    // The translation is not set here: it comes back below, as Spotify sent it.
+    let rebuilt = LyricsData.with {
+        $0.timeSynchronized = source.timeSynchronized
+        $0.lines = source.lines
+        $0.providedBy = source.providedBy
     }
-    if original.hasColors { lyrics.colors = original.colors }
+    guard let rebuiltBytes = try? rebuilt.serializedData() else { return buffer }
 
-    return (try? lyrics.serializedData()) ?? buffer
-}
-
-private func describeUndeclared(_ bytes: Data) -> String {
-    guard !bytes.isEmpty else { return "none" }
-    let head = bytes.prefix(48).map { String(format: "%02x", $0) }.joined()
-    return "\(bytes.count)B \(head)\(bytes.count > 48 ? "…" : "")"
+    var output = SpotifyLyricsLanguages.lengthField(1, rebuiltBytes + languages.data)
+    if original.hasColors {
+        let colorsOnly = Lyrics.with { $0.colors = original.colors }
+        if let colors = try? colorsOnly.serializedData() { output += colors }
+    }
+    output += languages.message
+    return output
 }
