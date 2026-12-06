@@ -12,4 +12,8 @@ check(restarted.entries(source: 5) == ["genuine404"], "a miss did not survive a 
 check(restarted.entries(source: 3).isEmpty, "a miss leaked to another provider")
 restarted.succeeded("genuine404", source: 5)
 check(restarted.entries(source: 5).isEmpty, "successful retry remained blacklisted")
+restarted.record("musixmatchMiss", source: 2)
+check(restarted.entries(source: 2) == ["musixmatchMiss"], "a Musixmatch miss was not remembered")
+restarted.resetForLookupOptionsChange()
+check(restarted.entries(source: 2).isEmpty, "a Musixmatch miss survived a lookup options change")
 print("Lyrics misses: persistence, per-provider scope and success cleanup passed")

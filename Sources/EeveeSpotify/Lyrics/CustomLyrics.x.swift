@@ -32,7 +32,7 @@ private func loadCustomLyricsForTrackId(_ trackId: String) throws -> Lyrics {
     var metadataStep = "none"
     let reportedTrackId = KaraokePlaybackTracker.shared.playerReportedTrackId()
 
-    let needsMetadata = source == .genius || source == .lrclib || source == .petit
+    let needsMetadata = source == .genius || source == .lrclib || source == .musixmatch || source == .petit
 
     // 1. Use cached metadata if it's for the same track
     if capturedTrackId == trackId, let title = capturedTrackTitle, let artist = capturedArtistName {
@@ -120,7 +120,7 @@ private func loadCustomLyricsForTrackId(_ trackId: String) throws -> Lyrics {
     )
     
     let options = UserDefaults.lyricsOptions
-    
+
     var repository: LyricsRepository
 
     switch source {
@@ -128,6 +128,8 @@ private func loadCustomLyricsForTrackId(_ trackId: String) throws -> Lyrics {
         repository = geniusLyricsRepository
     case .lrclib:
         repository = LrclibLyricsRepository.shared
+    case .musixmatch:
+        repository = MusixmatchLyricsRepository.shared
     case .petit:
         repository = petitLyricsRepository
     case .spicylyrics:
@@ -227,6 +229,8 @@ private func loadCustomLyricsForCurrentTrack() throws -> Lyrics {
         repository = geniusLyricsRepository
     case .lrclib:
         repository = LrclibLyricsRepository.shared
+    case .musixmatch:
+        repository = MusixmatchLyricsRepository.shared
     case .petit:
         repository = petitLyricsRepository
     case .spicylyrics:

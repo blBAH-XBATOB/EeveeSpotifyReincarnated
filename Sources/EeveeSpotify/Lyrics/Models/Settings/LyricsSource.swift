@@ -4,18 +4,20 @@ enum LyricsSource: Int, CaseIterable, CustomStringConvertible {
     // Raw values are persisted in UserDefaults; keep them stable.
     case genius = 0
     case lrclib = 1
+    case musixmatch = 2
     case petit = 3
     case notReplaced = 4
     case spicylyrics = 5
 
     public static var allCases: [LyricsSource] {
-        return [.spicylyrics, .lrclib, .genius, .petit]
+        return [.spicylyrics, .lrclib, .musixmatch, .genius, .petit]
     }
 
     var description: String {
         switch self {
         case .genius:       return "Genius"
         case .lrclib:       return "LRCLIB"
+        case .musixmatch:   return "Musixmatch"
         case .petit:        return "PetitLyrics"
         case .notReplaced:  return "Spotify"
         case .spicylyrics:  return "SpicyLyrics"

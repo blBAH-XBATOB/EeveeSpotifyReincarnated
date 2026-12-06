@@ -15,6 +15,7 @@ This tweak makes Spotify think you have a Premium subscription, granting free li
 **Spotify 9.1.56 and above** - Full custom lyrics functionality is available with the following providers:
 - **SpicyLyrics**
 - **LRCLIB**
+- **Musixmatch**
 - **Genius**
 - **PetitLyrics**
 
@@ -65,11 +66,13 @@ Please check out the hyperlink above before opening an issue
 
 ## Lyrics Support
 
-EeveeSpotify replaces Spotify monthly limited lyrics with one of the following four lyrics providers:
+EeveeSpotify replaces Spotify monthly limited lyrics with one of the following five lyrics providers:
 
 - Genius: Offers the best quality lyrics, provides the most songs, and updates lyrics the fastest. Does not and will never be time-synced.
 
 - LRCLIB: The most open service, offering time-synced lyrics. However, it lacks lyrics for many songs.
+
+- Musixmatch: Offers time-synced lyrics for a large catalogue, and plain lyrics for songs that have no timing. It needs no account or key: the tweak asks Musixmatch for an anonymous token by itself.
 
 - PetitLyrics: Offers plenty of time-synced Japanese and some international lyrics.
 
