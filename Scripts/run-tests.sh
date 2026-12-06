@@ -76,9 +76,6 @@ for main_swift in Tests/*/main.swift; do
         NativeLyricsCard)
             extra_sources+=("Sources/EeveeSpotify/Lyrics/NativeLyricsCard.swift")
             ;;
-        SpotifyLyricsResponse)
-            extra_sources+=("Sources/EeveeSpotify/Lyrics/SpotifyLyricsWire.swift")
-            ;;
         BrowsitaSectionStripper)
             extra_sources+=("Sources/EeveeSpotify/Premium/Helpers/BrowsitaSectionStripper.swift")
             ;;
