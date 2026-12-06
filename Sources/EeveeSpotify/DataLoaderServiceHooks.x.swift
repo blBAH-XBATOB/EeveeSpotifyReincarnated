@@ -115,17 +115,24 @@ class SPTDataLoaderServiceHook: ClassHook<NSObject>, SpotifySessionDelegate {
                     }
                 }) { return }
                 let originalLyrics = try? Lyrics(serializedBytes: buffer)
+                // Spotify's own lyrics, shaped like a provider's so they get the same lyrics window.
+                // Built before the wait: "Do Not Replace Lyrics", a failing provider and a timeout
+                // all end here, never in Spotify's raw response.
+                let spotifyLyrics = uncappedSpotifyLyricsData(buffer, originalLyrics: originalLyrics)
 
-                let semaphore = DispatchSemaphore(value: 0)
                 var customLyricsData: Data?
 
-                DispatchQueue.global(qos: .userInitiated).async {
-                    customLyricsData = try? eeveeLyricsData(url.path, originalLyrics: originalLyrics, task: task)
-                    semaphore.signal()
-                }
+                if UserDefaults.lyricsSource.isReplacingLyrics {
+                    let semaphore = DispatchSemaphore(value: 0)
 
-                _ = semaphore.wait(timeout: .now() + .milliseconds(18000))
-                let lyricsPayload = customLyricsData ?? buffer
+                    DispatchQueue.global(qos: .userInitiated).async {
+                        customLyricsData = try? eeveeLyricsData(url.path, originalLyrics: originalLyrics, task: task)
+                        semaphore.signal()
+                    }
+
+                    _ = semaphore.wait(timeout: .now() + .milliseconds(18000))
+                }
+                let lyricsPayload = customLyricsData ?? spotifyLyrics
                 DispatchQueue.main.async { [self] in
                     orig.URLSession(session, dataTask: task, didReceiveData: lyricsPayload)
                     orig.URLSession(session, task: task, didCompleteWithError: nil)

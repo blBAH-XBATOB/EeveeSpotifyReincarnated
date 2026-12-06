@@ -94,15 +94,21 @@ class HttpClientURLSessionHook: ClassHook<NSObject>, SpotifySessionDelegate {
                     orig.URLSession(session, task: task, didCompleteWithError: nil)
                 }) { return }
                 let originalLyrics = try? Lyrics(serializedBytes: buffer)
+                // Spotify's own lyrics, shaped like a provider's so they get the same lyrics window.
+                // Built before the wait: "Do Not Replace Lyrics", a failing provider and a timeout
+                // all end here, never in Spotify's raw response.
+                let spotifyLyrics = uncappedSpotifyLyricsData(buffer, originalLyrics: originalLyrics)
 
-                let semaphore = DispatchSemaphore(value: 0)
                 var customLyricsData: Data?
-                DispatchQueue.global(qos: .userInitiated).async {
-                    customLyricsData = try? eeveeLyricsData(url.path, originalLyrics: originalLyrics, task: task)
-                    semaphore.signal()
+                if UserDefaults.lyricsSource.isReplacingLyrics {
+                    let semaphore = DispatchSemaphore(value: 0)
+                    DispatchQueue.global(qos: .userInitiated).async {
+                        customLyricsData = try? eeveeLyricsData(url.path, originalLyrics: originalLyrics, task: task)
+                        semaphore.signal()
+                    }
+                    _ = semaphore.wait(timeout: .now() + .milliseconds(18000))
                 }
-                _ = semaphore.wait(timeout: .now() + .milliseconds(18000))
-                orig.URLSession(session, dataTask: task, didReceiveData: customLyricsData ?? buffer)
+                orig.URLSession(session, dataTask: task, didReceiveData: customLyricsData ?? spotifyLyrics)
                 orig.URLSession(session, task: task, didCompleteWithError: nil)
                 return
             }

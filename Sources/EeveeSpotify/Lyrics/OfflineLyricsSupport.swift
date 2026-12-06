@@ -390,6 +390,9 @@ func savedLyrics(forFailed url: URL, error: Error?) -> Data? {
 /// Both of Spotify's delegates, and the response and completion callbacks, ask
 /// for the same task: one provider answer per task is shared between them.
 func eeveeLyricsData(_ path: String, originalLyrics: Lyrics? = nil, task: URLSessionTask) throws -> Data {
+    // "Do Not Replace Lyrics": Spotify's own lyrics are the answer, so there is nothing to ask a
+    // provider (or the Web API for the song's title) and nothing saved to show.
+    guard UserDefaults.lyricsSource.isReplacingLyrics else { throw LyricsError.invalidSource }
     guard path.contains("/download/track/") else {
         guard let trackId = extractTrackId(from: path) else {
             return try getLyricsDataForCurrentTrack(path, originalLyrics: originalLyrics)

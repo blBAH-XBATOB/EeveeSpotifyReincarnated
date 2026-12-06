@@ -327,9 +327,9 @@ struct EeveeSpotify: Tweak {
                 activateV91ServerSidedReminderIfAvailable()
             }
 
-            if HomeFeedResponses.originalHooksEnabled || HomeFeedResponses.enabled {
-                SpotifySessionResponsesGroup().activate()
-            }
+            // Always: the lyrics responses are answered in every configuration (Spotify's own
+            // lyrics are shaped like a provider's, also with "Do Not Replace Lyrics").
+            SpotifySessionResponsesGroup().activate()
 
             let lyricsEnabled = UserDefaults.lyricsSource.isReplacingLyrics
 

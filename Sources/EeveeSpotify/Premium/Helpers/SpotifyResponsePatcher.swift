@@ -77,10 +77,14 @@ enum SpotifyResponsePatcher {
 
     static func shouldModify(_ url: URL) -> Bool {
         let shouldPatchPremium = BasePremiumPatchingGroup.isActive || PremiumBootstrapGroup.isActive
-        let shouldReplaceLyrics = BaseLyricsGroup.isActive
+        // Lyrics responses are always answered: a provider's lyrics when replacing, and
+        // Spotify's own, shaped like a provider's, when not or when the provider has none.
+        // The offline download requests are only Eevee's to answer while replacing.
+        let shouldHandleLyrics = url.isLyrics
+            && (BaseLyricsGroup.isActive || !url.path.contains("/download/"))
         let isDAC = url.path.lowercased().contains("/dac/view/v1/")
 
-        return (shouldReplaceLyrics && url.isLyrics)
+        return shouldHandleLyrics
             || (shouldPatchPremium && (
                 (url.isNebulaAttributes && NebulaAttributes.isEnabled) ||
                 (url.isRemoteConfiguration && NebulaAttributes.isEnabled) ||

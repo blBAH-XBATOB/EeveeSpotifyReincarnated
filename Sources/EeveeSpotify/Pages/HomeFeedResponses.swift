@@ -19,7 +19,9 @@ enum HomeFeedResponses {
     }
 
     static func route(_ url: URL?) -> HomeFeedRoute {
-        HomeFeedRoute.select(url: url, enabled: enabled, originalHooks: originalHooksEnabled)
+        // Lyrics responses always take the original hooks' path, which answers them, even
+        // with patching off ("Do Not Replace Lyrics" still shapes Spotify's own lyrics).
+        HomeFeedRoute.select(url: url, enabled: enabled, originalHooks: originalHooksEnabled || url?.isLyrics == true)
     }
 
     static func begin(_ task: URLSessionTask) {
