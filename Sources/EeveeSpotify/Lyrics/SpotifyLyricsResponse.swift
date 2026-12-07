@@ -1,42 +1,26 @@
 import Foundation
-import EeveeSwiftProtobuf
 
-/// Spotify's own lyrics, shaped like the lyrics Eevee serves for a provider.
+/// Spotify's own lyrics, shown in the normal "Lyrics" card and not the "Lyrics preview" one.
 ///
-/// A provider's answer is a fresh `Lyrics` message holding only the fields declared in
-/// Lyrics.pb.swift (`LyricsDto.toSpotifyLyricsData`), and Spotify's lyrics view shows it in the
-/// full "Lyrics" window. Spotify's own answer also carries a `restriction` and whatever the proto
-/// does not declare (kept in `unknownFields`), and the same view shows that one as the
-/// "Lyrics preview". Rebuilding Spotify's answer from the declared fields alone, and leaving the
-/// restriction unset, gives the view the same shape a provider's answer has.
+/// A free account gets lyrics with `restriction = SHOW_LYRICS`, which makes the card a static
+/// preview with a "Show lyrics" button. A provider's answer never carries a restriction. So
+/// Spotify's answer is passed on with that one field removed (SpotifyLyricsRestriction); the
+/// lines, colors, credit, translation and the list of languages for the language menu stay as
+/// Spotify sent them. Used when lyrics are not replaced and when the provider has none.
+/// Returns `buffer` unchanged when it does not hold a lyrics message.
 ///
-/// Spotify's own colors, lines and credit are kept, and so are the translation and the list of
-/// languages the song can be translated to (SpotifyLyricsLanguages), which the language menu is
-/// built from. Returns `buffer` unchanged when it does not hold a lyrics message.
+/// `originalLyrics` is only for the log: whether the generated types could decode Spotify's answer.
 func uncappedSpotifyLyricsData(_ buffer: Data, originalLyrics: Lyrics? = nil) -> Data {
-    guard let original = originalLyrics ?? (try? Lyrics(serializedBytes: buffer)),
-          original.hasData else { return buffer }
+    let source = UserDefaults.lyricsSource.description
+    let typed = originalLyrics == nil ? "failed" : "ok"
 
-    let source = original.data
-    let languages = SpotifyLyricsLanguages.kept(from: buffer)
-
-    // What Spotify actually sent, for checking what flips the window or empties the language menu.
-    writeDebugLog("[Lyrics] Spotify's own lyrics: restriction=\(source.restriction.rawValue), "
-        + "\(source.lines.count) lines, \(languages.summary)")
-
-    // The translation is not set here: it comes back below, as Spotify sent it.
-    let rebuilt = LyricsData.with {
-        $0.timeSynchronized = source.timeSynchronized
-        $0.lines = source.lines
-        $0.providedBy = source.providedBy
+    // What Spotify actually sent, for checking what flips the card or empties the language menu.
+    // Logged for every answer, so a missing line means the answer never reached this code.
+    guard let lifted = SpotifyLyricsRestriction.lifted(buffer) else {
+        writeDebugLog("[Lyrics] Spotify's own lyrics (source=\(source), \(buffer.count)B): not a lyrics message, left as is; typed decode \(typed)")
+        return buffer
     }
-    guard let rebuiltBytes = try? rebuilt.serializedData() else { return buffer }
-
-    var output = SpotifyLyricsLanguages.lengthField(1, rebuiltBytes + languages.data)
-    if original.hasColors {
-        let colorsOnly = Lyrics.with { $0.colors = original.colors }
-        if let colors = try? colorsOnly.serializedData() { output += colors }
-    }
-    output += languages.message
-    return output
+    writeDebugLog("[Lyrics] Spotify's own lyrics (source=\(source), \(buffer.count)B -> \(lifted.data.count)B): "
+        + "restriction=\(lifted.restriction) removed, typed decode \(typed); \(lifted.summary)")
+    return lifted.data
 }
