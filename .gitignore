@@ -3,6 +3,7 @@
 
 # Xcode / SPM
 /.build
+/.build-local
 /Packages
 /*.xcodeproj
 xcuserdata/
