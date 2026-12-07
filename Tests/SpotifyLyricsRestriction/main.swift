@@ -50,8 +50,13 @@ let afterRestriction: Data = {
 let spotify = lengthField(1, beforeRestriction + restriction + afterRestriction) + colors
 let expected = lengthField(1, beforeRestriction + afterRestriction) + colors
 
-guard let lifted = SpotifyLyricsRestriction.lifted(spotify) else { fatalError("Spotify's answer was not handled") }
+guard let lifted = SpotifyLyricsRestriction.lifted(spotify, summarize: true) else { fatalError("Spotify's answer was not handled") }
 check(lifted.data == expected, "the answer is not Spotify's own with only the restriction removed")
+
+// The summary is for the debug log only: not built unless asked for, and the answer is the same.
+let quiet = SpotifyLyricsRestriction.lifted(spotify)
+check(quiet?.summary == "", "a summary was built without being asked for")
+check(quiet?.data == expected && quiet?.restriction == 1, "the answer differs when no summary is built")
 check(lifted.restriction == 1, "the restriction Spotify sent was not reported")
 check(lifted.summary.contains("14v=1"), "the restriction is not in the summary: \(lifted.summary)")
 check(lifted.summary.contains("17len") && lifted.summary.contains("×5"), "the repeated fields are not in the summary: \(lifted.summary)")

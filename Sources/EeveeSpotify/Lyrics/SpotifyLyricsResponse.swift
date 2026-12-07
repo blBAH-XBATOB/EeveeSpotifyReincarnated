@@ -9,18 +9,19 @@ import Foundation
 /// Spotify sent them. Used when lyrics are not replaced and when the provider has none.
 /// Returns `buffer` unchanged when it does not hold a lyrics message.
 ///
-/// `originalLyrics` is only for the log: whether the generated types could decode Spotify's answer.
-func uncappedSpotifyLyricsData(_ buffer: Data, originalLyrics: Lyrics? = nil) -> Data {
+/// Call it only when the answer is needed (after a provider failed, or when not replacing):
+/// it scans the whole message and writes a log line.
+func uncappedSpotifyLyricsData(_ buffer: Data) -> Data {
     let source = UserDefaults.lyricsSource.description
-    let typed = originalLyrics == nil ? "failed" : "ok"
 
-    // What Spotify actually sent, for checking what flips the card or empties the language menu.
-    // Logged for every answer, so a missing line means the answer never reached this code.
-    guard let lifted = SpotifyLyricsRestriction.lifted(buffer) else {
-        writeDebugLog("[Lyrics] Spotify's own lyrics (source=\(source), \(buffer.count)B): not a lyrics message, left as is; typed decode \(typed)")
+    // The field summary (what flips the card or empties the language menu) is only built when
+    // the debug log is on, which is the only place it can be read from.
+    guard let lifted = SpotifyLyricsRestriction.lifted(buffer, summarize: UserDefaults.debugLoggingEnabled) else {
+        writeDebugLog("[Lyrics] Spotify's own lyrics (source=\(source), \(buffer.count)B): not a lyrics message, left as is")
         return buffer
     }
+    let summary = lifted.summary.isEmpty ? "" : "; \(lifted.summary)"
     writeDebugLog("[Lyrics] Spotify's own lyrics (source=\(source), \(buffer.count)B -> \(lifted.data.count)B): "
-        + "restriction=\(lifted.restriction) removed, typed decode \(typed); \(lifted.summary)")
+        + "restriction=\(lifted.restriction) removed\(summary)")
     return lifted.data
 }

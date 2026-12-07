@@ -93,14 +93,12 @@ class HttpClientURLSessionHook: ClassHook<NSObject>, SpotifySessionDelegate {
                     orig.URLSession(session, dataTask: task, didReceiveData: data)
                     orig.URLSession(session, task: task, didCompleteWithError: nil)
                 }) { return }
-                let originalLyrics = try? Lyrics(serializedBytes: buffer)
-                // Spotify's own lyrics, shaped like a provider's so they get the same lyrics window.
-                // Built before the wait: "Do Not Replace Lyrics", a failing provider and a timeout
-                // all end here, never in Spotify's raw response.
-                let spotifyLyrics = uncappedSpotifyLyricsData(buffer, originalLyrics: originalLyrics)
+                let replacing = UserDefaults.lyricsSource.isReplacingLyrics
+                // Only a provider reads the decoded lyrics.
+                let originalLyrics = replacing ? (try? Lyrics(serializedBytes: buffer)) : nil
 
                 var customLyricsData: Data?
-                if UserDefaults.lyricsSource.isReplacingLyrics {
+                if replacing {
                     let semaphore = DispatchSemaphore(value: 0)
                     DispatchQueue.global(qos: .userInitiated).async {
                         customLyricsData = try? eeveeLyricsData(url.path, originalLyrics: originalLyrics, task: task)
@@ -108,7 +106,10 @@ class HttpClientURLSessionHook: ClassHook<NSObject>, SpotifySessionDelegate {
                     }
                     _ = semaphore.wait(timeout: .now() + .milliseconds(18000))
                 }
-                orig.URLSession(session, dataTask: task, didReceiveData: customLyricsData ?? spotifyLyrics)
+                // Spotify's own lyrics, shaped like a provider's so they get the same lyrics window:
+                // "Do Not Replace Lyrics", a failing provider and a timeout all end here. Built only
+                // now, so a provider's answer costs nothing extra.
+                orig.URLSession(session, dataTask: task, didReceiveData: customLyricsData ?? uncappedSpotifyLyricsData(buffer))
                 orig.URLSession(session, task: task, didCompleteWithError: nil)
                 return
             }
@@ -160,7 +161,9 @@ class HttpClientURLSessionHook: ClassHook<NSObject>, SpotifySessionDelegate {
             return
         }
 
-        guard let url = task.currentRequest?.url, url.isLyrics, response.statusCode != 200 else {
+        // Not replacing: there is no provider to ask, so a 404 or 429 goes through as Spotify sent it.
+        guard let url = task.currentRequest?.url, url.isLyrics, response.statusCode != 200,
+              UserDefaults.lyricsSource.isReplacingLyrics else {
             orig.URLSession(session, dataTask: task, didReceiveResponse: response, completionHandler: handler)
             return
         }

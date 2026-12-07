@@ -16,7 +16,7 @@ enum SpotifyLyricsRestriction {
         let data: Data
         /// What Spotify sent (0, unrestricted, when it sent none).
         let restriction: UInt64
-        /// Every field Spotify sent in `data` and at the top level, for the log.
+        /// Every field Spotify sent in `data` and at the top level, for the log. Empty unless asked for.
         let summary: String
     }
 
@@ -25,8 +25,9 @@ enum SpotifyLyricsRestriction {
     private static let restrictionField = 14
 
     /// The response without its restriction, or nil when it is not a lyrics message (not
-    /// protobuf, no `data`, no lines), in which case it should be left as it is.
-    static func lifted(_ buffer: Data) -> Lifted? {
+    /// protobuf, no `data`, no lines), in which case it should be left as it is. The field
+    /// summary is only built with `summarize`, as it is only for the debug log.
+    static func lifted(_ buffer: Data, summarize: Bool = false) -> Lifted? {
         guard let top = scan(buffer) else { return nil }
 
         var output = Data()
@@ -55,7 +56,7 @@ enum SpotifyLyricsRestriction {
               inner.contains(where: { $0.number == linesField && $0.wireType == 2 }) else { return nil }
 
         return Lifted(data: output, restriction: restriction,
-                      summary: "data=[\(describe(inner))] message=[\(describe(top))]")
+                      summary: summarize ? "data=[\(describe(inner))] message=[\(describe(top))]" : "")
     }
 
     // MARK: Wire format
@@ -70,7 +71,8 @@ enum SpotifyLyricsRestriction {
 
     /// The fields of a message, or nil if any of it is malformed.
     private static func scan(_ input: Data) -> [Field]? {
-        let data = Data(input)
+        // Indices must start at 0; the buffer and the payloads cut from it already do, so no copy.
+        let data = input.startIndex == 0 ? input : Data(input)
         var index = 0
         var fields = [Field]()
         while index < data.count {
